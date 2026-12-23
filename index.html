@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>サンゴ礁の海</title>
+<!-- 外部素材なし。A-Frame基本図形で作成。ライブラリ:A-Frame(MIT License)
+生成AI:3D構成・操作機能のHTML/JavaScript作成に使用 -->
+<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+<style>
+#credit-btn{position:fixed;right:20px;bottom:20px;z-index:1000;padding:10px 18px;background:rgba(0,40,60,.85);color:#fff;border:1px solid #fff;border-radius:6px;cursor:pointer}
+#credit-modal{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1001;width:90%;max-width:500px;background:#06344a;color:#fff;padding:24px;border-radius:10px;font-family:sans-serif;line-height:1.6}
+#hint{position:fixed;left:16px;bottom:16px;z-index:999;background:rgba(0,40,60,.7);color:#fff;padding:8px 12px;border-radius:6px;font:14px sans-serif}
+</style></head><body>
+<button id="credit-btn">出典</button>
+<div id="hint">魚・サメ・マンタ・クジラ・カメ・サンゴ・宝箱をタップしてみて</div>
+<div id="credit-modal"><h2>出典</h2><ul>
+<li>外部画像・音楽・3Dモデル：なし（A-Frame基本図形で作成）</li>
+<li>ライブラリ：<a href="https://aframe.io/" style="color:#9be7ff">A-Frame</a>（MIT License）</li>
+<li>生成AI：3D構造・操作機能のコード作成に使用</li></ul>
+<button id="close-btn">閉じる</button></div>
+
+<a-scene fog="type:linear;color:#0b6f9e;near:28;far:95"
+         xr-mode-ui="XRMode:xr"
+         cursor="rayOrigin:mouse;fuse:false"
+         raycaster="objects:.clickable">
+<a-sky color="#0b6f9e"></a-sky>
+<a-light type="ambient" intensity="0.75"></a-light>
+<a-light type="directional" color="#dff6ff" intensity="1.4" position="5 12 4"></a-light>
+<a-light type="point" color="#8fe8ff" intensity="0.7" position="0 6 4"></a-light>
+
+<!-- 広い海底 -->
+<a-box position="0 -0.25 -12" width="95" height="0.5" depth="75" color="#d9c49a"></a-box>
+<a-entity id="rocks"></a-entity>
+<a-entity id="corals"></a-entity>
+<a-entity id="seaweed"></a-entity>
+<a-entity id="fish-school"></a-entity>
+<a-entity id="bubbles"></a-entity>
+<a-entity id="creatures"></a-entity>
+
+<a-entity id="treasure" position="6 0.12 -9" rotation="0 -25 0">
+<a-box class="clickable" id="chest-body" position="0 0.45 0" width="1.8" height="0.9" depth="1.1" color="#6b3f1d"></a-box>
+<a-box id="chest-lid" class="clickable" position="0 0.95 -0.1" width="1.8" height="0.35" depth="1.1" color="#7d4a22"></a-box>
+<a-box class="clickable" position="0 0.65 0.57" width="0.28" height="0.38" depth="0.06" color="#d4af37"></a-box>
+<a-entity id="coins" visible="false">
+<a-cylinder position="-0.4 0.95 0" radius="0.28" height="0.08" color="#ffd700"></a-cylinder>
+<a-cylinder position="0.25 1.0 0.1" radius="0.32" height="0.08" color="#ffdf4d"></a-cylinder>
+<a-sphere position="0 1.15 -0.15" radius="0.16" color="#7ee8fa"></a-sphere>
+</a-entity></a-entity>
+
+<a-entity id="rig" position="0 1.0 17">
+<a-camera position="0 1.6 0"></a-camera>
+<a-entity laser-controls="hand:left" raycaster="objects:.clickable"></a-entity>
+<a-entity laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
+</a-entity>
+</a-scene>
+
+<script>
+const modal=document.getElementById('credit-modal');
+document.getElementById('credit-btn').onclick=()=>modal.style.display='block';
+document.getElementById('close-btn').onclick=()=>modal.style.display='none';
+
+function part(tag,attrs){
+ const e=document.createElement(tag);
+ for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);
+ return e;
+}
+const rand=(a,b)=>a+Math.random()*(b-a);
+
+function clickable(e,fn){
+ e.querySelectorAll('*').forEach(c=>c.classList.add('clickable'));
+ e.addEventListener('click',fn);
+}
+
+const rocks=document.getElementById('rocks');
+for(let i=0;i<55;i++){
+ const s=rand(.5,1.8);
+ rocks.appendChild(part('a-dodecahedron',{
+  position:`${rand(-32,32)} ${s*.45} ${rand(-34,5)}`,
+  radius:s,
+  color:i%2?'#6f7d7a':'#87928c',
+  rotation:`${rand(0,180)} ${rand(0,180)} 0`
+ }));
+}
+
+const corals=document.getElementById('corals');
+const coralColors=['#ff7f6b','#ff9e7d','#f6bd60','#ef476f','#c77dff'];
+function makeCoral(x,z,scale,color){
+ const g=part('a-entity',{position:`${x} 0 ${z}`,scale:`${scale} ${scale} ${scale}`});
+ for(let i=0;i<9;i++){
+  const a=i/9*Math.PI*2;
+  const branch=part('a-cylinder',{
+   position:`${Math.cos(a)*.35} .65 ${Math.sin(a)*.35}`,
+   radius:.09,height:1.3,color,
+   rotation:`${Math.sin(a)*28} 0 ${Math.cos(a)*28}`
+  });
+  branch.classList.add('clickable');
+  g.appendChild(branch);
+  const tip=part('a-sphere',{
+   position:`${Math.cos(a)*.68} 1.3 ${Math.sin(a)*.68}`,
+   radius:.14,color
+  });
+  tip.classList.add('clickable');
+  g.appendChild(tip);
+ }
+ g.addEventListener('click',()=>makeBubbles(x,1.4*scale,z,18));
+ corals.appendChild(g);
+}
+[[-16,-10,1.7],[-8,-16,2.1],[0,-11,1.5],[9,-17,2.0],[17,-10,1.6],[-22,-5,1.4],
+ [23,-5,1.3],[-4,-23,2.4],[13,-25,1.9],[-18,-24,1.8],[24,-20,1.7]]
+ .forEach((p,i)=>makeCoral(p[0],p[1],p[2],coralColors[i%coralColors.length]));
+
+[[-12,-8],[10,-7],[0,-20],[-24,-15],[25,-14]].forEach(([x,z])=>{
+ const t=part('a-cylinder',{position:`${x} .8 ${z}`,radius:1.5,height:.18,color:'#e9c46a'});
+ t.classList.add('clickable');
+ t.addEventListener('click',()=>makeBubbles(x,1.2,z,14));
+ corals.appendChild(t);
+ corals.appendChild(part('a-cylinder',{position:`${x} .4 ${z}`,radius:.28,height:.8,color:'#c98f5f'}));
+});
+
+const seaweed=document.getElementById('seaweed');
+for(let i=0;i<90;i++){
+ const h=rand(1.2,3);
+ seaweed.appendChild(part('a-box',{
+  position:`${rand(-34,34)} ${h/2} ${rand(-36,4)}`,
+  width:.16,height:h,depth:.04,
+  color:i%2?'#1b9e6b':'#2fbf71',
+  animation:`property:rotation;from:0 0 -7;to:0 0 7;dir:alternate;loop:true;dur:${1800+Math.random()*1200};easing:easeInOutSine`
+ }));
+}
+
+const school=document.getElementById('fish-school');
+const fishes=[];
+
+// カクレクマノミ風のシンプルな魚
+function makeFish(i){
+ const angle=rand(0,Math.PI*2);
+ const radius=rand(8,19);
+ const height=rand(2.8,7.2);
+ const initX=Math.cos(angle)*radius;
+ const initZ=-11+Math.sin(angle)*radius*.6;
+
+ const orange=['#ff7b00','#ff8c24','#f97316'][i%3];
+ const white='#ffffff';
+ const finColor='#ff9500';
+
+ const f=part('a-entity',{position:`${initX} ${height} ${initZ}`});
+
+ const body=part('a-sphere',{scale:'1.35 .85 .48',radius:.34,color:orange});
+ const stripe1=part('a-cylinder',{
+  position:'.12 0 0',rotation:'0 0 90',
+  radius:.27,height:.13,scale:'1.02 1 .64',color:white
+ });
+ const stripe2=part('a-cylinder',{
+  position:'-.18 0 0',rotation:'0 0 90',
+  radius:.22,height:.11,scale:'1.02 1 .64',color:white
+ });
+ const eyeL=part('a-sphere',{position:'.32 .07 .13',radius:.042,color:'#111'});
+ const eyeR=part('a-sphere',{position:'.32 .07 -.13',radius:.042,color:'#111'});
+ const tailPivot=part('a-entity',{position:'-.44 0 0'});
+ const tail=part('a-sphere',{
+  position:'-.14 0 0',scale:'1.1 1.15 .18',radius:.2,color:finColor
+ });
+ tailPivot.appendChild(tail);
+ const finL=part('a-sphere',{
+  position:'.06 -.08 .18',rotation:'15 25 -20',
+  scale:'1.0 .65 .18',radius:.13,color:finColor
+ });
+ const finR=part('a-sphere',{
+  position:'.06 -.08 -.18',rotation:'-15 -25 -20',
+  scale:'1.0 .65 .18',radius:.13,color:finColor
+ });
+ const dorsal=part('a-sphere',{
+  position:'-.05 .28 0',scale:'1.6 .55 .16',radius:.14,color:finColor
+ });
+
+ f.append(body,stripe1,stripe2,eyeL,eyeR,tailPivot,finL,finR,dorsal);
+
+ f.userData={angle,radius,height,speed:rand(.22,.42),phase:rand(0,6),burst:0,tailPivot,finL,finR};
+ clickable(f,()=>{
+  f.userData.burst=2.6;
+  const p=f.object3D.position;
+  makeBubbles(p.x,p.y,p.z,12);
+ });
+ school.appendChild(f);
+ fishes.push(f);
+}
+for(let i=0;i<26;i++)makeFish(i);
+
+const bubbles=document.getElementById('bubbles');
+function makeBubbles(x,y,z,n=14){
+ for(let i=0;i<n;i++){
+  const b=part('a-sphere',{
+   position:`${x+rand(-.6,.6)} ${y+rand(0,.5)} ${z+rand(-.6,.6)}`,
+   radius:rand(.05,.16),color:'#dff6ff',opacity:.55,transparent:true,
+   animation:`property:position;to:${x+rand(-1,1)} ${y+rand(3,5)} ${z};dur:${2200+Math.random()*1500};easing:easeOutQuad`
+  });
+  bubbles.appendChild(b);
+  setTimeout(()=>b.remove(),4000);
+ }
+}
+
+const creatures=document.getElementById('creatures');
+
+// クジラ
+const whale=part('a-entity',{position:'0 8.5 -24'});
+const whaleTail=part('a-entity',{position:'-3.5 0 0'});
+whaleTail.append(
+ part('a-box',{position:'-.7 .25 .65',width:1.5,height:.12,depth:1.1,rotation:'0 -25 18',color:'#4a7fa5'}),
+ part('a-box',{position:'-.7 .25 -.65',width:1.5,height:.12,depth:1.1,rotation:'0 25 18',color:'#4a7fa5'})
+);
+const whaleFinL=part('a-cone',{position:'.8 -.7 1.15',rotation:'65 0 -35',radius:.45,height:1.7,scale:'1 1 .22',color:'#4a7fa5'});
+const whaleFinR=part('a-cone',{position:'.8 -.7 -1.15',rotation:'-65 0 -35',radius:.45,height:1.7,scale:'1 1 .22',color:'#4a7fa5'});
+whale.append(
+ part('a-sphere',{scale:'3.6 1.15 1.25',radius:1,color:'#4a7fa5'}),
+ part('a-sphere',{position:'.2 -.45 0',scale:'3.2 .75 1.05',radius:1,color:'#cfe8f5'}),
+ whaleTail,whaleFinL,whaleFinR,
+ part('a-sphere',{position:'2.85 .18 .72',radius:.11,color:'#10222e'}),
+ part('a-sphere',{position:'2.85 .18 -.72',radius:.11,color:'#10222e'})
+);
+clickable(whale,()=>{
+ const p=whale.object3D.position;
+ makeBubbles(p.x+2,p.y+1,p.z,30);
+});
+creatures.appendChild(whale);
+
+// サメ（写真に合わせた流線型のホホジロザメ風）
+const shark=part('a-entity',{position:'-10 6.2 -16',scale:'1.2 1.2 1.2'});
+shark.append(
+ // なめらかな流線型の胴体（背中グレー＋お腹ホワイト）
+ part('a-sphere',{position:'0 0 0',scale:'2.6 .62 .56',radius:1,color:'#5f7380'}),
+ part('a-sphere',{position:'.12 -.16 0',scale:'2.35 .46 .50',radius:1,color:'#eef3f6'}),
+ // 自然につながる尖った口先（段差をなくすため体の中に埋め込み）
+ part('a-sphere',{position:'1.95 .02 0',scale:'1.05 .36 .36',radius:.85,color:'#5f7380'}),
+ part('a-sphere',{position:'1.95 -.08 0',scale:'1.0 .24 .32',radius:.82,color:'#eef3f6'}),
+ // シャープな背びれ（少し後ろに傾ける）
+ part('a-cone',{position:'-.15 .78 0',rotation:'0 0 22',radius:.40,height:1.15,scale:'1 1 .16',color:'#4f6370'}),
+ // 小さな第2背びれ
+ part('a-cone',{position:'-1.55 .34 0',rotation:'0 0 28',radius:.15,height:.38,scale:'1 1 .2',color:'#4f6370'}),
+ // 長く優雅に広がる胸びれ（左右）
+ part('a-cone',{position:'.55 -.38 .72',rotation:'72 15 -42',radius:.32,height:1.55,scale:'1 1 .14',color:'#546a78'}),
+ part('a-cone',{position:'.55 -.38 -.72',rotation:'-72 -15 -42',radius:.32,height:1.55,scale:'1 1 .14',color:'#546a78'}),
+ // 目（左右）
+ part('a-sphere',{position:'1.95 .10 .31',radius:.065,color:'#111'}),
+ part('a-sphere',{position:'1.95 .10 -.31',radius:.065,color:'#111'}),
+ // エラ（3本ずつ）
+ part('a-box',{position:'1.05 -.02 .48',width:.035,height:.32,depth:.04,rotation:'0 0 8',color:'#2e3c45'}),
+ part('a-box',{position:'.92 -.02 .51',width:.035,height:.30,depth:.04,rotation:'0 0 8',color:'#2e3c45'}),
+ part('a-box',{position:'.79 -.02 .53',width:.035,height:.28,depth:.04,rotation:'0 0 8',color:'#2e3c45'}),
+ part('a-box',{position:'1.05 -.02 -.48',width:.035,height:.32,depth:.04,rotation:'0 0 8',color:'#2e3c45'}),
+ part('a-box',{position:'.92 -.02 -.51',width:.035,height:.30,depth:.04,rotation:'0 0 8',color:'#2e3c45'}),
+ part('a-box',{position:'.79 -.02 -.53',width:.035,height:.28,depth:.04,rotation:'0 0 8',color:'#2e3c45'})
+);
+// 尾びれ（ピボットで左右に振る）
+const sharkTailPivot=part('a-entity',{position:'-2.3 0 0'});
+sharkTailPivot.append(
+ part('a-cone',{position:'-.52 .48 0',rotation:'0 0 38',radius:.32,height:1.45,scale:'1 1 .14',color:'#4f6370'}),
+ part('a-cone',{position:'-.40 -.34 0',rotation:'0 0 142',radius:.24,height:.95,scale:'1 1 .14',color:'#4f6370'})
+);
+shark.appendChild(sharkTailPivot);
+clickable(shark,()=>{
+ const p=shark.object3D.position;
+ makeBubbles(p.x,p.y,p.z,24);
+});
+creatures.appendChild(shark);
+
+// マンタ（写真に合わせた滑らかな菱形の翼・黒い背中・白いお腹）
+const manta=part('a-entity',{position:'6 5.8 -15',scale:'1.25 1.25 1.25'});
+manta.append(
+ // 胴体（上が黒、下が白）
+ part('a-sphere',{position:'0 .05 0',scale:'1.45 .14 1.05',radius:.85,color:'#2a3b4c'}),
+ part('a-sphere',{position:'0 -.04 0',scale:'1.42 .14 1.02',radius:.85,color:'#f4f7f9'}),
+ // 頭の前の2本のヒレ（頭鰭）
+ part('a-sphere',{position:'1.32 -.02 .38',scale:'1.1 .25 .38',radius:.24,color:'#e8eef2'}),
+ part('a-sphere',{position:'1.32 -.02 -.38',scale:'1.1 .25 .38',radius:.24,color:'#e8eef2'}),
+ // 目（左右）
+ part('a-sphere',{position:'1.02 .06 .55',radius:.05,color:'#111'}),
+ part('a-sphere',{position:'1.02 .06 -.55',radius:.05,color:'#111'}),
+ // 長く細い尾
+ part('a-cylinder',{position:'-1.95 0 0',rotation:'0 0 90',radius:.028,height:2.4,color:'#2a3b4c'})
+);
+// 左右の翼（ピボットで根元から滑らかに羽ばたく）
+const mantaWingPivotL=part('a-entity',{position:'0 0 .42'});
+mantaWingPivotL.append(
+ part('a-sphere',{position:'-.15 .04 1.05',scale:'1.05 .08 1.55',radius:.75,color:'#2a3b4c'}),
+ part('a-sphere',{position:'-.15 -.03 1.05',scale:'1.02 .08 1.52',radius:.75,color:'#f4f7f9'})
+);
+const mantaWingPivotR=part('a-entity',{position:'0 0 -.42'});
+mantaWingPivotR.append(
+ part('a-sphere',{position:'-.15 .04 -1.05',scale:'1.05 .08 1.55',radius:.75,color:'#2a3b4c'}),
+ part('a-sphere',{position:'-.15 -.03 -1.05',scale:'1.02 .08 1.52',radius:.75,color:'#f4f7f9'})
+);
+manta.append(mantaWingPivotL,mantaWingPivotR);
+clickable(manta,()=>{
+ const p=manta.object3D.position;
+ makeBubbles(p.x,p.y,p.z,20);
+});
+creatures.appendChild(manta);
+
+// ウミガメ
+const turtle=part('a-entity',{position:'14 4 -12'});
+turtle.append(
+ part('a-sphere',{scale:'1.25 .48 1',radius:.85,color:'#4d7c4d'}),
+ part('a-sphere',{position:'1.15 -.05 0',radius:.32,color:'#7aa874'}),
+ part('a-sphere',{position:'1.38 .08 .16',radius:.05,color:'#111'}),
+ part('a-sphere',{position:'1.38 .08 -.16',radius:.05,color:'#111'})
+);
+for(let i=0;i<7;i++)turtle.appendChild(part('a-cylinder',{
+ position:`${rand(-.7,.7)} .4 ${rand(-.55,.55)}`,radius:.2,height:.05,color:'#315c35'
+}));
+const flippers=[];
+[[.65,.85],[.65,-.85],[-.7,.8],[-.7,-.8]].forEach(([x,z])=>{
+ const fl=part('a-cone',{
+  position:`${x} -.12 ${z}`,rotation:`${z>0?70:-70} 0 0`,
+  radius:.28,height:.9,scale:'1 1 .25',color:'#7aa874'
+ });
+ flippers.push(fl);
+ turtle.appendChild(fl);
+});
+clickable(turtle,()=>{
+ const p=turtle.object3D.position;
+ makeBubbles(p.x,p.y,p.z,16);
+});
+creatures.appendChild(turtle);
+
+// エイ（既存の小さいエイ）
+const ray=part('a-entity',{position:'0 3.2 -14'});
+const wingL=part('a-cone',{position:'0 0 .95',rotation:'90 0 0',radius:1.05,height:1.9,scale:'.75 1 .1',color:'#6d8ea0'});
+const wingR=part('a-cone',{position:'0 0 -.95',rotation:'-90 0 0',radius:1.05,height:1.9,scale:'.75 1 .1',color:'#6d8ea0'});
+ray.append(
+ part('a-sphere',{scale:'1.15 .22 .75',radius:.8,color:'#7fa3b8'}),
+ wingL,wingR,
+ part('a-cylinder',{position:'-1.45 0 0',rotation:'0 0 90',radius:.035,height:1.7,color:'#55788c'}),
+ part('a-sphere',{position:'.62 .13 .25',radius:.06,color:'#111'}),
+ part('a-sphere',{position:'.62 .13 -.25',radius:.06,color:'#111'})
+);
+clickable(ray,()=>{
+ const p=ray.object3D.position;
+ makeBubbles(p.x,p.y,p.z,14);
+});
+creatures.appendChild(ray);
+
+// クラゲ
+const jellies=[];
+for(let i=0;i<10;i++){
+ const jx=rand(-22,22),jy=rand(4,8),jz=rand(-26,-8);
+ const j=part('a-entity',{position:`${jx} ${jy} ${jz}`});
+ const c=['#f9a8d4','#c4b5fd','#93c5fd'][i%3];
+ j.appendChild(part('a-sphere',{scale:'1 .72 1',radius:.55,color:c,opacity:.72,transparent:true}));
+ for(let t=0;t<8;t++){
+  const a=t/8*Math.PI*2;
+  j.appendChild(part('a-cylinder',{
+   position:`${Math.cos(a)*.34} -.75 ${Math.sin(a)*.34}`,
+   radius:.035,height:1.5,color:c,opacity:.8,transparent:true
+  }));
+ }
+ j.userData={baseX:jx,baseY:jy,baseZ:jz,phase:rand(0,6)};
+ clickable(j,()=>{
+  const p=j.object3D.position;
+  makeBubbles(p.x,p.y,p.z,18);
+ });
+ creatures.appendChild(j);
+ jellies.push(j);
+}
+
+// ヒトデ
+[[-9,-5,'#fb923c'],[3,-4,'#a855f7'],[13,-6,'#f43f5e'],[-18,-9,'#facc15'],[20,-11,'#fb923c']]
+.forEach(([x,z,c])=>{
+ const st=part('a-entity',{position:`${x} .28 ${z}`,rotation:`0 ${rand(0,360)} 0`});
+ st.appendChild(part('a-sphere',{scale:'1 .35 1',radius:.34,color:c}));
+ for(let i=0;i<5;i++){
+  const a=i/5*Math.PI*2;
+  st.appendChild(part('a-cone',{
+   position:`${Math.cos(a)*.55} 0 ${Math.sin(a)*.55}`,
+   rotation:`${Math.sin(a)*90} 0 ${-Math.cos(a)*90}`,
+   radius:.22,height:.85,scale:'1 1 .45',color:c
+  }));
+ }
+ clickable(st,()=>{
+  st.removeAttribute('animation');
+  st.setAttribute('animation','property:rotation;from:0 0 0;to:0 360 0;dur:900');
+  makeBubbles(x,.7,z,10);
+ });
+ creatures.appendChild(st);
+});
+
+// カニ
+const crab=part('a-entity',{position:'-5 .62 -6'});
+crab.appendChild(part('a-sphere',{scale:'1.15 .55 .8',radius:.5,color:'#dc2626'}));
+const claws=[];
+const crabLegs=[];
+[-1,1].forEach(side=>{
+ const cx=side*.62;
+ const claw=part('a-entity',{position:`${cx} .08 .42`});
+ claw.userData={cx};
+ claw.append(
+  part('a-sphere',{scale:'1 .8 1.25',radius:.3,color:'#ef4444'}),
+  part('a-cone',{position:`${side*.12} .08 .38`,rotation:'90 0 0',radius:.16,height:.42,color:'#f87171'})
+ );
+ claws.push(claw);
+ crab.appendChild(claw);
+ for(let l=0;l<3;l++){
+  const leg=part('a-cylinder',{
+   position:`${side*.68} -.18 ${-.3+l*.3}`,
+   rotation:`0 0 ${side*62}`,
+   radius:.045,height:.75,color:'#b91c1c'
+  });
+  leg.userData={side,idx:l};
+  crabLegs.push(leg);
+  crab.appendChild(leg);
+ }
+});
+crab.append(
+ part('a-sphere',{position:'.18 .34 .38',radius:.07,color:'#111'}),
+ part('a-sphere',{position:'-.18 .34 .38',radius:.07,color:'#111'})
+);
+clickable(crab,()=>{
+ claws.forEach(c=>{
+  c.removeAttribute('animation');
+  c.setAttribute('animation',`property:position;from:${c.userData.cx} .08 .42;to:${c.userData.cx} .55 .42;dur:350;dir:alternate;loop:2`);
+ });
+ const p=crab.object3D.position;
+ makeBubbles(p.x,1.1,p.z,12);
+});
+creatures.appendChild(crab);
+
+// タコ
+const octopus=part('a-entity',{position:'11 1.4 -5'});
+octopus.append(
+ part('a-sphere',{scale:'1 1.12 1',radius:.68,color:'#e0658a'}),
+ part('a-sphere',{position:'.25 .08 .58',radius:.09,color:'#111'}),
+ part('a-sphere',{position:'-.25 .08 .58',radius:.09,color:'#111'})
+);
+const octoArms=[];
+for(let i=0;i<8;i++){
+ const a=i/8*Math.PI*2;
+ const arm=part('a-cylinder',{
+  position:`${Math.cos(a)*.58} -.62 ${Math.sin(a)*.58}`,
+  rotation:`${Math.sin(a)*32} 0 ${-Math.cos(a)*32}`,
+  radius:.11,height:1.15,color:'#e0658a'
+ });
+ arm.userData={angle:a,idx:i};
+ octoArms.push(arm);
+ octopus.appendChild(arm);
+}
+let octoColor=0;
+clickable(octopus,()=>{
+ octoColor=(octoColor+1)%3;
+ const c=['#e0658a','#a855f7','#fb923c'][octoColor];
+ octopus.querySelectorAll('a-sphere,a-cylinder').forEach(e=>{
+  if(e.getAttribute('color')!=='#111')e.setAttribute('color',c);
+ });
+ const p=octopus.object3D.position;
+ makeBubbles(p.x,p.y+.6,p.z,16);
+});
+creatures.appendChild(octopus);
+
+// タツノオトシゴ
+const seahorse=part('a-entity',{position:'-12 2.8 -8'});
+for(let i=0;i<8;i++){
+ const t=i/7;
+ seahorse.appendChild(part('a-sphere',{
+  position:`${Math.sin(t*2.4)*.28} ${.75-t*1.35} 0`,
+  radius:.22-t*.07,color:'#f6bd60'
+ }));
+}
+seahorse.append(
+ part('a-cylinder',{position:'.38 .82 0',rotation:'0 0 90',radius:.07,height:.55,color:'#f6bd60'}),
+ part('a-sphere',{position:'.08 .92 .17',radius:.05,color:'#111'}),
+ part('a-cone',{position:'-.3 .15 0',rotation:'0 0 55',radius:.24,height:.55,
+  scale:'1 1 .18',color:'#f59e0b',opacity:.85,transparent:true})
+);
+clickable(seahorse,()=>{
+ const p=seahorse.object3D.position;
+ makeBubbles(p.x,p.y+.6,p.z,14);
+});
+creatures.appendChild(seahorse);
+
+// 宝箱
+let open=false;
+function toggleChest(){
+ open=!open;
+ document.getElementById('chest-lid').setAttribute('animation',
+  `property:rotation;to:${open?-65:0} 0 0;dur:700`);
+ document.getElementById('coins').setAttribute('visible',open);
+ if(open)makeBubbles(6,1.4,-9,22);
+}
+document.getElementById('treasure').addEventListener('click',toggleChest);
+
+let last=performance.now();
+function animate(now){
+ const dt=Math.min(.05,(now-last)/1000);
+ last=now;
+ const wt=now/1000;
+
+ // 魚の群れ
+ fishes.forEach(f=>{
+  const u=f.userData;
+  u.burst=Math.max(0,u.burst-dt);
+  u.angle+=dt*(u.speed+u.burst*1.1);
+  const x=Math.cos(u.angle)*u.radius;
+  const z=-11+Math.sin(u.angle)*u.radius*.6;
+  const y=u.height+Math.sin(wt*2.2+u.phase)*.35;
+  const dx=-Math.sin(u.angle)*u.radius;
+  const dz=Math.cos(u.angle)*u.radius*.6;
+  const yaw=Math.atan2(-dz,dx)*180/Math.PI;
+
+  f.setAttribute('position',`${x} ${y} ${z}`);
+  f.setAttribute('rotation',`0 ${yaw} ${Math.sin(wt*6+u.phase)*8}`);
+  u.tailPivot.setAttribute('rotation',`0 ${Math.sin(wt*10+u.phase)*32} 0`);
+  u.finL.setAttribute('rotation',`${15+Math.sin(wt*7+u.phase)*18} 25 -20`);
+  u.finR.setAttribute('rotation',`${-15-Math.sin(wt*7+u.phase)*18} -25 -20`);
+ });
+
+ // クジラ
+ const wa=wt*.18;
+ const wx=Math.cos(wa)*22, wz=-22+Math.sin(wa)*8;
+ const wdx=-Math.sin(wa)*22, wdz=Math.cos(wa)*8;
+ whale.setAttribute('position',`${wx} ${8.5+Math.sin(wt*.9)*.8} ${wz}`);
+ whale.setAttribute('rotation',`0 ${Math.atan2(-wdz,wdx)*180/Math.PI} ${Math.sin(wt*.9)*5}`);
+ whaleTail.setAttribute('rotation',`0 0 ${Math.sin(wt*2.5)*24}`);
+ whaleFinL.setAttribute('rotation',`${65+Math.sin(wt*1.8)*18} 0 -35`);
+ whaleFinR.setAttribute('rotation',`${-65-Math.sin(wt*1.8)*18} 0 -35`);
+
+ // サメ
+ const ska=wt*.26;
+ const skx=Math.cos(ska)*18, skz=-15+Math.sin(ska)*9;
+ const skdx=-Math.sin(ska)*18, skdz=Math.cos(ska)*9;
+ shark.setAttribute('position',`${skx} ${6.2+Math.sin(wt*1.2)*.6} ${skz}`);
+ shark.setAttribute('rotation',`0 ${Math.atan2(-skdz,skdx)*180/Math.PI} ${Math.sin(wt*1.8)*4}`);
+ sharkTailPivot.setAttribute('rotation',`0 ${Math.sin(wt*5.5)*22} 0`);
+
+ // マンタ（x軸回転で羽根を上下に滑らかに羽ばたかせる）
+ const mta=-wt*.22;
+ const mtx=Math.cos(mta)*15, mtz=-14+Math.sin(mta)*8;
+ const mtdx=Math.sin(mta)*15, mtdz=-Math.cos(mta)*8;
+ const mFlap=Math.sin(wt*2.0)*22;
+ manta.setAttribute('position',`${mtx} ${5.8+Math.sin(wt*1.3)*.7} ${mtz}`);
+ manta.setAttribute('rotation',`0 ${Math.atan2(-mtdz,mtdx)*180/Math.PI} ${Math.sin(wt*1.3)*5}`);
+ mantaWingPivotL.setAttribute('rotation',`${mFlap} 0 0`);
+ mantaWingPivotR.setAttribute('rotation',`${-mFlap} 0 0`);
+
+ // ウミガメ
+ const ta=-wt*.28;
+ const tx=Math.cos(ta)*14, tz=-12+Math.sin(ta)*8;
+ const tdx=Math.sin(ta)*14, tdz=-Math.cos(ta)*8;
+ turtle.setAttribute('position',`${tx} ${4.2+Math.sin(wt*1.4)*.6} ${tz}`);
+ turtle.setAttribute('rotation',`0 ${Math.atan2(-tdz,tdx)*180/Math.PI} ${Math.sin(wt*1.4)*6}`);
+ flippers.forEach((fl,i)=>fl.setAttribute('rotation',
+  `${(i%2?-70:70)+Math.sin(wt*3.8)*32} 0 0`));
+
+ // エイ
+ const ra=wt*.32;
+ const rx=Math.cos(ra)*16, rz=-13+Math.sin(ra)*7;
+ const rdx=-Math.sin(ra)*16, rdz=Math.cos(ra)*7;
+ ray.setAttribute('position',`${rx} ${3.2+Math.sin(wt*1.6)*.5} ${rz}`);
+ ray.setAttribute('rotation',`0 ${Math.atan2(-rdz,rdx)*180/Math.PI} ${Math.sin(wt*1.6)*6}`);
+ wingL.setAttribute('rotation',`${90+Math.sin(wt*3.4)*30} 0 0`);
+ wingR.setAttribute('rotation',`${-90-Math.sin(wt*3.4)*30} 0 0`);
+
+ // クラゲ
+ jellies.forEach(j=>{
+  const u=j.userData;
+  const pulse=1+Math.sin(wt*2.8+u.phase)*.18;
+  j.setAttribute('position',
+   `${u.baseX+Math.sin(wt*.6+u.phase)*1.4} ${u.baseY+Math.sin(wt*1.4+u.phase)*.9} ${u.baseZ}`);
+  j.setAttribute('scale',`${pulse} ${2-pulse} ${pulse}`);
+ });
+
+ // カニ
+ crab.setAttribute('position',`${-5+Math.sin(wt*.9)*3.8} .62 -6`);
+ crabLegs.forEach(leg=>{
+  const {side,idx}=leg.userData;
+  leg.setAttribute('rotation',`${Math.sin(wt*10+idx*1.8)*18} 0 ${side*(62+Math.sin(wt*10+idx*1.8)*14)}`);
+ });
+
+ // タコ
+ octopus.setAttribute('position',
+  `${11+Math.sin(wt*.7)*1.8} ${1.6+Math.sin(wt*1.8)*.55} ${-5+Math.cos(wt*.7)*1.2}`);
+ octopus.setAttribute('rotation',`0 ${wt*25} 0`);
+ octoArms.forEach(arm=>{
+  const {angle,idx}=arm.userData;
+  const w=Math.sin(wt*4+idx*.8)*18;
+  arm.setAttribute('rotation',`${Math.sin(angle)*(32+w)} 0 ${-Math.cos(angle)*(32+w)}`);
+ });
+
+ // タツノオトシゴ
+ const sa=wt*.55;
+ seahorse.setAttribute('position',
+  `${-12+Math.cos(sa)*2.2} ${2.8+Math.sin(wt*2.2)*.45} ${-8+Math.sin(sa)*2.2}`);
+ seahorse.setAttribute('rotation',`0 ${-sa*180/Math.PI+90} ${Math.sin(wt*2.2)*8}`);
+
+ requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+setInterval(()=>makeBubbles(rand(-20,20),.8,rand(-26,-5),6),3500);
+</script></body></html>
